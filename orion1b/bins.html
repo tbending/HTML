@@ -86,11 +86,14 @@ This is wall time for the whole job, not CPU time per particle. Colour: how the
 density step exchanged particles between ranks in that bin's substeps. Gather
 (all ranks get every active particle) is chosen whenever fewer than GATHERTHR =
 32,768 particles are active over all ranks, send/receive otherwise; a bin can have both.</p>
-<p class="foot">Why the bars rise after bin 12: every substep has a cost that hardly
-depends on how many particles are active (mostly collectives over all ranks).
-Going one bin deeper, the particles per substep fall about four times but the time
-per substep only about halves, so the time per particle goes up. The time per
-substep falls smoothly through the switch to gather. The switch point was
+<p class="foot">Why the bars rise after bin 12: from bin 12 down, one rank sets the
+pace. Every substep predicts the positions of the particles in the active bin and
+the seven coarser bins and updates the tree for them (a rule from the original
+code), so that work falls only about 2.4 times per bin while the active particles
+fall 3&ndash;5 times. One rank (74, 59 or 88 at 128 ranks) spends most of each
+substep on it, and the others wait for that rank at the start of the density step,
+so the time shows up as density. Which part of that rank's tree work is slow is not
+yet known. The rise happens on send/receive and on gather alike. The switch point was
 measured (26 Nov, 1B windows at 128 and 512 ranks): a threshold of 4,096, which
 puts bins 13&ndash;14 on send/receive, made those bins 20&ndash;25&nbsp;% slower, and
 131,072 or more, which puts bins 10&ndash;12 on gather, made those slower. The best
@@ -101,6 +104,15 @@ threshold was between about 10,000 and 35,000.</p>
 <p class="foot">The same measured count: particles the density loop worked on in
 all of the bin's substeps over the whole step, all ranks and iterations. Bin
 k's minutes are this count times the time per particle above.</p>
+<p class="foot">Why bins 1 and 2 work on almost every particle: the starting dump
+COR0945 was written with a maximum timestep of 5.046&times;10<sup>&minus;5</sup>, and
+these runs use 2.018&times;10<sup>&minus;4</sup>, four times larger. So almost every
+particle starts the step in bin 2, and a timestep can only double where it lines up
+with the coarser bin. Every particle is active at the quarter step (bin 2) and at the
+half step (bin 1), and only reaches bin 0 at the end, where the table finds it. This
+happens once, in the step after the change; a later step would have only the bin 1
+and 2 particles of the table active there. All runs start from the same dump, so
+comparisons between them are unaffected.</p>
 </section>
 <h2>Table</h2>
 <div class="wrap"><table id="tbins"></table></div>
@@ -486,6 +498,9 @@ if (D.page === 'bins') (function bins() {
     'few sinks can move hours of wall time between otherwise identical runs.' +
     (D.runs.some(r => r.key === D.binsKey) ? '' : ' The production runs on the compare page have not ' +
     'finished with the Times column yet, so this page shows an earlier r128 run.'),
+    `Bins 1 and 2 take ${f1(sumIf(b => b.b === 1 || b.b === 2))} min, more than their ` +
+    'particle counts suggest: the starting dump has a maximum timestep four times smaller than ' +
+    'the runs use, so almost every particle is active in them in this step only (see Particles worked on).',
     'A path for substeps with very few active particles (sinks plus the one or two gas particles ' +
     'usually active with them) that avoids the global SPH collectives could recover a large part ' +
     'of this time; a strict sink-only path would rarely apply.',

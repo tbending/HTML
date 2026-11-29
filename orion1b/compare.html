@@ -463,6 +463,9 @@ if (D.page === 'bins') (function bins() {
     'few sinks can move hours of wall time between otherwise identical runs.' +
     (D.runs.some(r => r.key === D.binsKey) ? '' : ' The production runs on the compare page have not ' +
     'finished with the Times column yet, so this page shows an earlier r128 run.'),
+    `Bins 1 and 2 take ${f1(sumIf(b => b.b === 1 || b.b === 2))} min, more than their ` +
+    'particle counts suggest: the starting dump has a maximum timestep four times smaller than ' +
+    'the runs use, so almost every particle is active in them in this step only (see Particles worked on).',
     'A path for substeps with very few active particles (sinks plus the one or two gas particles ' +
     'usually active with them) that avoids the global SPH collectives could recover a large part ' +
     'of this time; a strict sink-only path would rarely apply.',
